@@ -20,13 +20,13 @@ build --repository_cache=~/.cache/bazel-repo
 build --disk_cache=~/.cache/bazel-disk
 
 
-# The `-std=c++17` option is required to compile the Riegeli library and
+# The `-std=c++20` option is required to compile xtensor 0.27+ (and Riegeli) and
 # `-D_GLIBCXX_USE_CXX11_ABI=0` option is for compatibility with the shared
 # libraries compiled with the same setting.
 
 build -c opt
 build --cxxopt="-mavx"
-build --cxxopt="-std=c++17"
-build --host_cxxopt="-std=c++17"
+build --cxxopt="-std=c++20"
+build --host_cxxopt="-std=c++20"
 build --cxxopt="-D_GLIBCXX_USE_CXX11_ABI=0"
 build --copt="-Wno-error=vla-parameter"

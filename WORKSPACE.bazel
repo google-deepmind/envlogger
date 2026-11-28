@@ -40,6 +40,8 @@ http_archive(
     sha256 = "6a63b94f0d790e373e591b2d60063e935d7ec16db09749d22bdeddc7f0a1a0fb",
     strip_prefix = "abseil-cpp-20260526.0",
     urls = ["https://github.com/abseil/abseil-cpp/archive/refs/tags/20260526.0.zip"],
+    patches = ["//patches:abseil_cpp.diff"],
+    patch_args = ["-p1"],
 )
 
 http_archive(
@@ -47,6 +49,8 @@ http_archive(
     sha256 = "6a63b94f0d790e373e591b2d60063e935d7ec16db09749d22bdeddc7f0a1a0fb",
     strip_prefix = "abseil-cpp-20260526.0",
     urls = ["https://github.com/abseil/abseil-cpp/archive/refs/tags/20260526.0.zip"],
+    patches = ["//patches:abseil_cpp.diff"],
+    patch_args = ["-p1"],
 )
 
 http_archive(
@@ -177,17 +181,17 @@ http_archive(
 http_archive(
     name = "xtl",
     build_file = "//patches:xtl.BUILD.bazel",
-    sha256 = "7c517db8a652a965c02a9e37ca3c3a8c7f5ba87868a02fe5a678eb4256b42d0b",
-    strip_prefix = "xtl-e0f00666d90086bb245ae73abb6123d0e2c1b30b",
-    urls = ["https://github.com/xtensor-stack/xtl/archive/e0f00666d90086bb245ae73abb6123d0e2c1b30b.zip"],
+    sha256 = "8fb38d6a5856aab5740d2ccb3d791d289f648d4cc506b94a1338fe5fce100c11",
+    strip_prefix = "xtl-0.8.2",
+    urls = ["https://github.com/xtensor-stack/xtl/archive/refs/tags/0.8.2.tar.gz"],
 )
 
 http_archive(
     name = "xtensor",
     build_file = "//patches:xtensor.BUILD.bazel",
-    sha256 = "63ae5657e14f28a2375cc70b6dd0deb10247cb2010055a74fb6de93511735999",
-    strip_prefix = "xtensor-54dbb8223d5a874261e8e988b487054d2e50710e",
-    urls = ["https://github.com/xtensor-stack/xtensor/archive/54dbb8223d5a874261e8e988b487054d2e50710e.zip"],
+    sha256 = "117c192ae3b7c37c0156dedaa88038e0599a6b264666c3c6c2553154b500fe23",
+    strip_prefix = "xtensor-0.27.1",
+    urls = ["https://github.com/xtensor-stack/xtensor/archive/refs/tags/0.27.1.tar.gz"],
 )
 
 # GMP.
@@ -224,9 +228,9 @@ http_archive(
 http_archive(
     name = "pybind11",
     build_file = "@pybind11_bazel//:pybind11.BUILD",
-    sha256 = "51631e88960a8856f9c497027f55c9f2f9115cafb08c0005439838a05ba17bfc",
-    strip_prefix = "pybind11-2.13.1",
-    urls = ["https://github.com/pybind/pybind11/archive/v2.13.1.tar.gz"],
+    sha256 = "e08cb87f4773da97fa7b5f035de8763abc656d87d5773e62f6da0587d1f0ec20",
+    strip_prefix = "pybind11-2.13.6",
+    urls = ["https://github.com/pybind/pybind11/archive/v2.13.6.tar.gz"],
 )
 
 load("@pybind11_bazel//:python_configure.bzl", "python_configure")

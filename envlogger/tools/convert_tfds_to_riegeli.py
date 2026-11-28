@@ -33,7 +33,6 @@ try:
   import tensorflow_datasets as tfds
 except ImportError:
   tfds = None
-import tree
 
 # RLDS dataset string key constants (eliminates dependency on rlds package).
 _RLDS_STEPS = 'steps'
@@ -154,12 +153,12 @@ def _dm_env_spec(x: Any) -> Any:
   def dm_env_spec_single(t: Any) -> dm_env.specs.Array:
     return dm_env.specs.Array(shape=t.shape, dtype=t.dtype.as_numpy_dtype)
 
-  return tree.map_structure(dm_env_spec_single, x)
+  return tf.nest.map_structure(dm_env_spec_single, x)
 
 
 def _get_step_value(struct: Any, index: int) -> Any:
   """Extracts the value at a specific index from a nested structure of arrays."""
-  return tree.map_structure(lambda x, idx=index: x[idx], struct)
+  return tf.nest.map_structure(lambda x, idx=index: x[idx], struct)
 
 
 def _create_timestep(
