@@ -257,6 +257,19 @@ class DefaultSchedulersTest(parameterized.TestCase):
     # Assert that the outcomes are exactly the same.
     self.assertEqual(outcomes, other_outcomes)
 
+  def test_bernoulli_episode_consistent_within_episode(self):
+    scheduler = schedulers.BernoulliEpisodeScheduler(
+        keep_probability=0.5, seed=0
+    )
+    episode_decisions = []
+    for _ in range(50):
+      episode = _create_episode(num_transitions=3)
+      decisions = [scheduler(step) for step in episode]
+      self.assertLen(set(decisions), 1)
+      episode_decisions.append(decisions[0])
+    self.assertIn(True, episode_decisions)
+    self.assertIn(False, episode_decisions)
+
   @parameterized.named_parameters(
       ('empty_list', []),
       ('empty_ndarray', np.array([], dtype=np.int64)),

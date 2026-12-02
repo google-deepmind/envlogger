@@ -98,9 +98,10 @@ class BernoulliEpisodeScheduler:
   def __call__(self, data: step_data.StepData):
     """Returns `True` with probability `self._keep_probability`."""
 
+    should_log = self._current_p < self._keep_probability
     if data.timestep.last():
       self._current_p = self._rng.random()
-    return self._current_p < self._keep_probability
+    return should_log
 
 
 class ListStepScheduler:
@@ -115,8 +116,9 @@ class ListStepScheduler:
         not (desired_steps.dtype == np.int32 or
              desired_steps.dtype == np.int64)):
       raise TypeError(
-          f'desired_steps.dtype must be np.in32 or np.int64: {desired_steps} '
-          f'(dtype: {desired_steps.dtype})')
+          f'desired_steps.dtype must be np.int32 or np.int64: {desired_steps} '
+          f'(dtype: {desired_steps.dtype})'
+      )
     if len(desired_steps) <= 0:
       raise ValueError(f'desired_steps cannot be empty: {desired_steps}')
 
@@ -124,7 +126,7 @@ class ListStepScheduler:
     self._step_counter = 0
 
   def __call__(self, data: step_data.StepData | None = None):
-    """Returns `True` every N episodes."""
+    """Returns `True` if the current step is in `desired_steps`."""
 
     should_log = self._step_counter in self._desired_steps
     self._step_counter += 1
@@ -142,8 +144,10 @@ class ListEpisodeScheduler:
     if (isinstance(desired_episodes, np.ndarray) and
         not (desired_episodes.dtype == np.int32 or
              desired_episodes.dtype == np.int64)):
-      raise TypeError('desired_episodes.dtype must be np.in32 or np.int64: '
-                      f'{desired_episodes} (dtype: {desired_episodes.dtype})')
+      raise TypeError(
+          'desired_episodes.dtype must be np.int32 or np.int64: '
+          f'{desired_episodes} (dtype: {desired_episodes.dtype})'
+      )
     if len(desired_episodes) <= 0:
       raise ValueError(f'desired_episodes cannot be empty: {desired_episodes}')
 
@@ -151,7 +155,7 @@ class ListEpisodeScheduler:
     self._episode_counter = 0
 
   def __call__(self, data: step_data.StepData):
-    """Returns `True` every N episodes."""
+    """Returns `True` if the current episode is in `desired_episodes`."""
 
     should_log = self._episode_counter in self._desired_episodes
     if data.timestep.last():
