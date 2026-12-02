@@ -75,6 +75,24 @@ class RiegeliDatasetTest(absltest.TestCase):
       self.assertEqual(codec.decode(step), i)
     reader.close()
 
+  def test_serialized_step(self):
+    writer = riegeli_dataset_writer.RiegeliDatasetWriter()
+    writer.init(data_dir=self._directory)
+    for i in range(3):
+      writer.add_step(codec.encode(i), is_new_episode=(i == 0))
+    writer.close()
+
+    reader = riegeli_dataset_reader.RiegeliDatasetReader()
+    reader.init(data_dir=self._directory)
+    for i in range(reader.num_steps):
+      serialized = reader.serialized_step(i)
+      self.assertIsNotNone(serialized)
+      step = storage_pb2.Data.FromString(serialized)
+      self.assertEqual(codec.decode(step), i)
+    self.assertIsNone(reader.serialized_step(-1))
+    self.assertIsNone(reader.serialized_step(reader.num_steps))
+    reader.close()
+
   def test_non_storage_data_payload(self):
     """Ensures that we can read and write proto messages other than `Data`."""
     writer = riegeli_dataset_writer.RiegeliDatasetWriter()

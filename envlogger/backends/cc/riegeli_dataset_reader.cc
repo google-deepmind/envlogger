@@ -182,7 +182,9 @@ std::optional<EpisodeInfo> RiegeliDatasetReader::Episode(
         return shard.cumulative_episodes;
       });
 
-  auto episode = shard->index.Episode(local_episode_index, include_metadata);
+  std::optional<EpisodeInfo> episode =
+      shard->index.Episode(local_episode_index, include_metadata);
+  if (!episode) return std::nullopt;
   // Change episode index from local to global.
   episode->start += shard->global_step_index;
 
