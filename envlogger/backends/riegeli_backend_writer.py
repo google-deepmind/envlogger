@@ -57,6 +57,11 @@ class RiegeliBackendWriter(backend_writer.BackendWriter):
         If `None`, it defaults to a time-based scheduler with a 10-minute
         interval.
       **base_kwargs: arguments for the base class.
+
+    Raises:
+      RuntimeError: If the underlying Riegeli writer fails to initialize (for
+        example, if `data_directory` does not exist or `writer_options` is
+        invalid).
     """
     super().__init__(**base_kwargs)
     self._data_directory = data_directory
@@ -71,14 +76,12 @@ class RiegeliBackendWriter(backend_writer.BackendWriter):
 
     metadata = self._metadata or {}
 
-    try:
-      self._data_writer.init(
-          data_dir=data_directory,
-          metadata=codec.encode(metadata),
-          max_episodes_per_shard=max_episodes_per_file,
-          writer_options=writer_options)
-    except RuntimeError as e:
-      logging.exception('exception: %r', e)
+    self._data_writer.init(
+        data_dir=data_directory,
+        metadata=codec.encode(metadata),
+        max_episodes_per_shard=max_episodes_per_file,
+        writer_options=writer_options,
+    )
 
   def _record_step(self, data: step_data.StepData,
                    is_new_episode: bool) -> None:

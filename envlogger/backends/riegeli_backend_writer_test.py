@@ -20,6 +20,7 @@ in environment_logger_test.
 """
 
 import operator
+import os
 from typing import Any, Optional
 from unittest import mock
 
@@ -228,6 +229,11 @@ class RiegeliBackendTest(parameterized.TestCase):
     writer.record_step(step, is_new_episode=True)
 
     mock_flush_scheduler.assert_called_once_with(step)
+
+  def test_non_existent_data_directory_raises_runtime_error(self):
+    missing_dir = os.path.join(self.create_tempdir().full_path, 'missing')
+    with self.assertRaisesRegex(RuntimeError, r'NOT_FOUND.*metadata\.riegeli'):
+      riegeli_backend_writer.RiegeliBackendWriter(data_directory=missing_dir)
 
 
 if __name__ == '__main__':
