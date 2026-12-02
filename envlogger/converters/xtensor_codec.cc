@@ -201,23 +201,14 @@ xt::xarray<T> FillXarrayValuesBigEndian(const absl::string_view values,
   return output;
 }
 
-xt::xarray<absl::Cord> FillXarrayValuesCord(
+template <typename T, typename Converter>
+xt::xarray<T> FillXarrayValues(
     const google::protobuf::RepeatedPtrField<std::string>& values,
-    const std::vector<int>& shape) {
-  xt::xarray<absl::Cord> output;
+    const std::vector<int>& shape, Converter convert) {
+  xt::xarray<T> output;
+  output.resize({static_cast<uint64_t>(values.size())});
   for (int i = 0; i < values.size(); ++i) {
-    output(i) = absl::Cord(values[i]);
-  }
-  output.reshape(shape);
-  return output;
-}
-
-xt::xarray<mpz_class> FillXarrayValuesMpzClass(
-    const google::protobuf::RepeatedPtrField<std::string>& values,
-    const std::vector<int>& shape) {
-  xt::xarray<mpz_class> output;
-  for (int i = 0; i < values.size(); ++i) {
-    output(i) = ToMpzClass(values[i]);
+    output(i) = convert(values[i]);
   }
   output.reshape(shape);
   return output;
@@ -621,7 +612,9 @@ std::optional<BasicType> Decode(const Datum& datum) {
     if (is_scalar) {
       return absl::Cord(datum.values().bytes_values(0));
     } else {
-      return FillXarrayValuesCord(datum.values().bytes_values(), shape);
+      return FillXarrayValues<absl::Cord>(
+          datum.values().bytes_values(), shape,
+          [](const std::string& s) { return absl::Cord(s); });
     }
   }
 
@@ -629,15 +622,8 @@ std::optional<BasicType> Decode(const Datum& datum) {
     if (is_scalar) {
       return ToMpzClass(datum.values().bigint_values(0));
     } else {
-      return FillXarrayValuesMpzClass(datum.values().bigint_values(), shape);
-    }
-  }
-
-  if (!datum.values().string_values().empty()) {
-    if (is_scalar) {
-      return datum.values().string_values(0);
-    } else {
-      // Unimplemented.
+      return FillXarrayValues<mpz_class>(datum.values().bigint_values(), shape,
+                                         ToMpzClass);
     }
   }
 

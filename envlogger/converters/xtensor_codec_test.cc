@@ -777,6 +777,33 @@ TEST(XtensorCodecTest, BytesDecodeXtarray) {
   EXPECT_THAT(std::get<xt::xarray<absl::Cord>>(*decoded), Eq(value));
 }
 
+TEST(XtensorCodecTest, BytesDecodeMultiElementXtarray) {
+  const Datum datum = ParseTextProtoOrDie(R"pb(
+    shape: {
+      dim: { size: 2 }
+      dim: { size: 2 }
+    }
+    values: {
+      bytes_values: 'a1'
+      bytes_values: 'b2'
+      bytes_values: 'c3'
+      bytes_values: 'd4'
+    }
+  )pb");
+  const xt::xarray<absl::Cord> expected{
+      {absl::Cord("a1"), absl::Cord("b2")},
+      {absl::Cord("c3"), absl::Cord("d4")},
+  };
+  const std::optional<BasicType> decoded = Decode(datum);
+  EXPECT_THAT(decoded, Optional(expected));
+  ASSERT_TRUE(decoded.has_value());
+  ASSERT_TRUE(std::holds_alternative<xt::xarray<absl::Cord>>(*decoded));
+  const xt::xarray<absl::Cord>& actual =
+      std::get<xt::xarray<absl::Cord>>(*decoded);
+  EXPECT_THAT(actual, Eq(expected));
+  EXPECT_THAT(actual.shape(), ElementsAre(2, 2));
+}
+
 // big int.
 
 TEST(XtensorCodecTest, BigIntEncodeXtarray) {
@@ -802,6 +829,35 @@ TEST(XtensorCodecTest, BigIntDecodeXtarray) {
   // Directly checking for the value and getting it should also be supported.
   EXPECT_THAT(std::holds_alternative<xt::xarray<mpz_class>>(*decoded), IsTrue);
   EXPECT_THAT(std::get<xt::xarray<mpz_class>>(*decoded), Eq(value));
+}
+
+TEST(XtensorCodecTest, BigIntDecodeMultiElementXtarray) {
+  const Datum datum = ParseTextProtoOrDie(R"pb(
+    shape: {
+      dim: { size: 2 }
+      dim: { size: 2 }
+    }
+    values: {
+      bigint_values: '\000\253T\251\214\353\037\n\322'
+      bigint_values: '\000\253T\251\214\353\037\n\323'
+      bigint_values: '\000\253T\251\214\353\037\n\324'
+      bigint_values: '\000\253T\251\214\353\037\n\325'
+    }
+  )pb");
+  const xt::xarray<mpz_class> expected{
+      {mpz_class("12345678901234567890", /*base=*/10),
+       mpz_class("12345678901234567891", /*base=*/10)},
+      {mpz_class("12345678901234567892", /*base=*/10),
+       mpz_class("12345678901234567893", /*base=*/10)},
+  };
+  const std::optional<BasicType> decoded = Decode(datum);
+  EXPECT_THAT(decoded, Optional(expected));
+  ASSERT_TRUE(decoded.has_value());
+  ASSERT_TRUE(std::holds_alternative<xt::xarray<mpz_class>>(*decoded));
+  const xt::xarray<mpz_class>& actual =
+      std::get<xt::xarray<mpz_class>>(*decoded);
+  EXPECT_THAT(actual, Eq(expected));
+  EXPECT_THAT(actual.shape(), ElementsAre(2, 2));
 }
 
 // int8.
