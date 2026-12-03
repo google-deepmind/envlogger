@@ -1,0 +1,9 @@
+# Optional dependencies for the standalone TFDS/RLDS migration utility
+# (`tools/convert_tfds_to_riegeli.py`).
+#
+# Note: `tools/convert_tfds_to_riegeli` is not bundled in the `envlogger` PyPI
+# wheel. Install these from a source checkout before running the converter:
+#
+#   pip install -r envlogger/tools/requirements.txt
+tensorflow
+tensorflow_datasets

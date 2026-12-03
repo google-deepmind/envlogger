@@ -15,6 +15,9 @@
 
 """Tests for converting TFDS datasets to EnvLogger Riegeli format."""
 
+from __future__ import annotations
+
+import typing
 import unittest
 from unittest import mock
 
@@ -24,7 +27,14 @@ import dm_env
 from envlogger import reader
 from envlogger.tools import convert_tfds_to_riegeli
 import numpy as np
-import tensorflow as tf
+
+if typing.TYPE_CHECKING:
+  import tensorflow as tf
+else:
+  try:
+    import tensorflow as tf
+  except ImportError:
+    tf = None
 
 
 def _create_dummy_rlds_dataset(
@@ -70,7 +80,10 @@ def _create_dummy_rlds_dataset(
 
 
 @unittest.skipIf(
-    convert_tfds_to_riegeli.tfds is None, 'tensorflow_datasets is not installed'
+    tf is None
+    or convert_tfds_to_riegeli.tf is None
+    or convert_tfds_to_riegeli.tfds is None,
+    'tensorflow and tensorflow_datasets are not installed',
 )
 class ConvertTfdsToRiegeliTest(absltest.TestCase):
 
@@ -234,6 +247,43 @@ class CreateTimestepTest(absltest.TestCase):
     self.assertEqual(ts.reward, 20.0)
     self.assertEqual(ts.discount, 0.8)
     np.testing.assert_array_equal(ts.observation, [3.0])
+
+  def test_get_step_value_nested_structures(self):
+    struct = {
+        'pixels': np.array([[1, 2], [3, 4]]),
+        'pair': (np.array([10, 20]), [np.array([100, 200])]),
+    }
+    step_value = convert_tfds_to_riegeli._get_step_value(struct, 1)
+    np.testing.assert_array_equal(step_value['pixels'], [3, 4])
+    self.assertEqual(step_value['pair'][0], 20)
+    self.assertEqual(step_value['pair'][1], [200])
+
+
+class MissingDependenciesTest(absltest.TestCase):
+
+  def test_convert_tf_dataset_requires_tensorflow(self):
+    with mock.patch.object(convert_tfds_to_riegeli, 'tf', None):
+      with self.assertRaisesRegex(ImportError, 'tensorflow'):
+        convert_tfds_to_riegeli.convert_tf_dataset_to_riegeli(
+            episodes_dataset=mock.MagicMock(),
+            output_dir=self.create_tempdir().full_path,
+        )
+
+  def test_main_requires_optional_dependencies(self):
+    output_dir = self.create_tempdir().full_path
+    flags.FLAGS([
+        'convert_tfds_to_riegeli',
+        f'--output_dir={output_dir}',
+        '--tfds_name=dummy_dataset',
+    ])
+    with (
+        mock.patch.object(convert_tfds_to_riegeli, 'tf', None),
+        mock.patch.object(convert_tfds_to_riegeli, 'tfds', None),
+    ):
+      with self.assertRaisesRegex(
+          ImportError, 'tensorflow.*tensorflow_datasets'
+      ):
+        convert_tfds_to_riegeli.main(['convert_tfds_to_riegeli'])
 
 
 if __name__ == '__main__':

@@ -72,8 +72,43 @@ jobs:
       - name: Sanity check wheel
         run: |
           cd /tmp
-          python -c "import envlogger"
+          python -c "import envlogger, importlib.util; assert importlib.util.find_spec('tensorflow') is None; assert importlib.util.find_spec('envlogger.tools') is None"
 
       - name: Run tests
         run: |
           bazel test -c fastbuild --test_output=errors --@rules_python//python/config_settings:python_version=${{ matrix.python-version }} envlogger/...
+
+  test-tfds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Cache Bazel Artifacts
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/bazel-repo
+            ~/.cache/bazel-disk
+          key: bazel-${{ runner.os }}-3.12-${{ hashFiles('**/BUILD*', '**/WORKSPACE*', '**/requirements*.txt') }}
+          restore-keys: |
+            bazel-${{ runner.os }}-3.12-
+            bazel-${{ runner.os }}-
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgmp-dev
+
+      - name: Install Python dependencies (including optional TFDS tool deps)
+        run: |
+          pip install --upgrade pip setuptools wheel
+          pip install -r envlogger/requirements.txt -r envlogger/tools/requirements.txt
+
+      - name: Run TFDS converter tests
+        run: |
+          bazel test -c fastbuild --test_output=errors --@rules_python//python/config_settings:python_version=3.12 //envlogger/tools:convert_tfds_to_riegeli_test

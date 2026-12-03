@@ -13,10 +13,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tool to convert TFDS/RLDS datasets to EnvLogger Riegeli format."""
+"""Tool to convert TFDS/RLDS datasets to EnvLogger Riegeli format.
+
+Note: This standalone migration utility is not bundled in the `envlogger` PyPI
+wheel. Run it from a source checkout with optional `tensorflow` and
+`tensorflow_datasets` installed (`pip install -r
+envlogger/tools/requirements.txt`).
+"""
+
+from __future__ import annotations
 
 from collections.abc import Sequence
 import dataclasses
+import typing
 from typing import Any
 
 from absl import app
@@ -27,12 +36,20 @@ import dm_env.specs
 from envlogger import environment_logger
 from envlogger.backends import riegeli_backend_writer
 import numpy as np
-import tensorflow as tf
 
-try:
+if typing.TYPE_CHECKING:
+  import tensorflow as tf
   import tensorflow_datasets as tfds
-except ImportError:
-  tfds = None
+else:
+  try:
+    import tensorflow as tf
+  except ImportError:
+    tf = None
+
+  try:
+    import tensorflow_datasets as tfds
+  except ImportError:
+    tfds = None
 
 # RLDS dataset string key constants (eliminates dependency on rlds package).
 _RLDS_STEPS = 'steps'
@@ -147,8 +164,21 @@ class EpisodeMetadataHolder:
     return self.episode_metadata
 
 
+def _missing_dependency_error(missing_packages: Sequence[str]) -> ImportError:
+  packages_str = ', '.join(f'`{pkg}`' for pkg in missing_packages)
+  return ImportError(
+      f'convert_tfds_to_riegeli requires optional package(s): {packages_str}.'
+      ' This utility is not bundled in the `envlogger` PyPI wheel; install'
+      ' optional tool dependencies from a source checkout via `pip install -r'
+      ' envlogger/tools/requirements.txt` (or `pip install tensorflow'
+      ' tensorflow_datasets`).'
+  )
+
+
 def _dm_env_spec(x: Any) -> Any:
   """Converts a TF spec to a DMEnv spec."""
+  if tf is None:
+    raise _missing_dependency_error(('tensorflow',))
 
   def dm_env_spec_single(t: Any) -> dm_env.specs.Array:
     return dm_env.specs.Array(shape=t.shape, dtype=t.dtype.as_numpy_dtype)
@@ -158,7 +188,13 @@ def _dm_env_spec(x: Any) -> Any:
 
 def _get_step_value(struct: Any, index: int) -> Any:
   """Extracts the value at a specific index from a nested structure of arrays."""
-  return tf.nest.map_structure(lambda x, idx=index: x[idx], struct)
+  if isinstance(struct, dict):
+    return {k: _get_step_value(v, index) for k, v in struct.items()}
+  if isinstance(struct, tuple):
+    return tuple(_get_step_value(v, index) for v in struct)
+  if isinstance(struct, list):
+    return [_get_step_value(v, index) for v in struct]
+  return struct[index]
 
 
 def _create_timestep(
@@ -279,6 +315,9 @@ def convert_tf_dataset_to_riegeli(
     max_episode_steps: int = 10000,
 ) -> None:
   """Converts a TF episode dataset (RLDS format) to EnvLogger Riegeli format."""
+  if tf is None:
+    raise _missing_dependency_error(('tensorflow',))
+
   env = _infer_replay_environment(episodes_dataset)
   episode_metadata_holder = EpisodeMetadataHolder()
 
@@ -320,11 +359,13 @@ def main(argv: Sequence[str]) -> None:
   if not _OUTPUT_DIR.value:
     raise app.UsageError('--output_dir must be specified.')
 
-  if tfds is None:
-    raise ImportError(
-        'convert_tfds_to_riegeli requires `tensorflow_datasets`. Please install'
-        ' it via `pip install tensorflow_datasets`.'
-    )
+  missing = [
+      name
+      for name, mod in (('tensorflow', tf), ('tensorflow_datasets', tfds))
+      if mod is None
+  ]
+  if missing:
+    raise _missing_dependency_error(missing)
 
   if _TFDS_DIR.value:
     builder = tfds.builder_from_directory(_TFDS_DIR.value)

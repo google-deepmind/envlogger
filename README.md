@@ -141,6 +141,20 @@ tools to manipulate your datasets.
 Otherwise, you can transform them into a [TFDS](http://www.tensorflow.org/datasets)
 compatible dataset (learn how in the [RLDS] documentation).
 
+To convert legacy TFDS/RLDS datasets into EnvLogger's Riegeli format, use the
+standalone conversion utility
+[tools/convert_tfds_to_riegeli.py](https://github.com/google-deepmind/envlogger/tree/main/envlogger/tools/convert_tfds_to_riegeli.py):
+
+> **Note**: `tools/convert_tfds_to_riegeli` is **not bundled in the `envlogger`
+> PyPI wheel** (`pip install envlogger`), and core `envlogger` does not depend
+> on `tensorflow` or `tensorflow_datasets`. To run the converter in open source,
+> use a source checkout with its optional dependencies installed:
+> ```bash
+> pip install -r envlogger/tools/requirements.txt
+> bazel run //envlogger/tools:convert_tfds_to_riegeli -- \
+>   --tfds_dir=/path/to/tfds_dataset --output_dir=/path/to/riegeli_dataset
+> ```
+
 [RLDS]: http://github.com/google-research/rlds
 
 ## Getting Started
@@ -153,6 +167,10 @@ You can install EnvLogger via `pip`:
 pip install envlogger
 ```
 
+> **Note**: `pip install envlogger` installs only the core package (`absl-py`,
+> `dm_env`, `numpy`, `protobuf`) — it does **not** include `tensorflow`,
+> `tensorflow_datasets`, or `tools/convert_tfds_to_riegeli`.
+
 > **Note**: `envlogger` requires the GNU Multiple Precision (GMP) library at
 > runtime. On Debian-based systems (like Ubuntu), you must install
 > `libgmpxx4ldbl` before importing `envlogger`:
@@ -163,7 +181,9 @@ pip install envlogger
 ##### Compiling from source
 
 For this option you will need to [install Bazel](https://docs.bazel.build/versions/main/install.html) and [GMP](https://gmplib.org/) (`libgmp-dev` on Debian-based systems).
-We recommend using [bazelisk](https://github.com/bazelbuild/bazelisk) to manage Bazel versions, which will automatically use the pinned version in `.bazelversion` (currently 7.1.0). Then:
+We recommend using [bazelisk](https://github.com/bazelbuild/bazelisk) to
+manage Bazel versions, which will automatically use the pinned version in
+`.bazelversion` (currently 7.1.0). Then:
 
 ```
 git clone https://github.com/deepmind/envlogger/

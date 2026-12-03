@@ -1,7 +1,8 @@
+# Core dependencies for building, testing, and running EnvLogger.
+# Optional dependencies (`tensorflow`, `tensorflow_datasets`) for the standalone
+# `tools/convert_tfds_to_riegeli` migration tool are listed separately in
+# `tools/requirements.txt`.
 absl-py
 dm_env
 numpy
 protobuf>=3.14,<7.0.0
-tensorflow
-
-
