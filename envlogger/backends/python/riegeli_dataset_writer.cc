@@ -41,8 +41,8 @@ void OptimizeDataProto(envlogger::Data* data) {
       if (!datum->values().float_values().empty()) {
         riegeli::StringWriter writer(
             datum->mutable_values()->mutable_float_values_buffer());
-        writer.SetWriteSizeHint(datum->values().float_values_size() *
-                                sizeof(float));
+        writer.HintWriteLength(datum->values().float_values_size() *
+                               sizeof(float));
         riegeli::WriteBigEndians<float>(datum->values().float_values(), writer);
         writer.Close();
         datum->mutable_values()->clear_float_values();
