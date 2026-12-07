@@ -94,7 +94,6 @@ cc_library(
     srcs = ["riegeli_shard_writer.cc"],
     hdrs = ["riegeli_shard_writer.h"],
     deps = [
-        ":episode_info",
         "//envlogger/converters:xtensor_codec",
         "//envlogger/platform:riegeli_file_writer",
         "//envlogger/proto:storage_cc_proto",

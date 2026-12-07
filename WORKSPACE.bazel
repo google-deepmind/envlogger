@@ -34,7 +34,9 @@ http_archive(
     urls = ["https://github.com/bazelbuild/rules_cc/releases/download/0.0.17/rules_cc-0.0.17.tar.gz"],
 )
 
-# abseil-cpp.
+# abseil-cpp: keep both `com_google_absl` (used by Riegeli/EnvLogger) and
+# `abseil-cpp` (checked by Protobuf v32.1's `protobuf_deps()`) aligned on the
+# same patched archive until Bzlmod migration.
 http_archive(
     name = "com_google_absl",
     sha256 = "6a63b94f0d790e373e591b2d60063e935d7ec16db09749d22bdeddc7f0a1a0fb",

@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <variant>
 
 #include "absl/flags/parse.h"
 #include "gmock/gmock.h"
@@ -27,6 +28,7 @@
 #include "envlogger/platform/proto_testutil.h"
 #include "envlogger/proto/storage.pb.h"
 #include "xtensor/containers/xarray.hpp"
+#include "xtensor/core/xtensor_forward.hpp"
 
 ABSL_FLAG(std::string, trajectories_dir, "", "Path to reader trajectory.");
 
@@ -79,10 +81,9 @@ int main(int argc, char** argv) {
         envlogger::Decode(step_type.datum());
     EXPECT_THAT(decoded_step_type.has_value(), IsTrue())
         << "Failed to decode step_type";
-    EXPECT_THAT(absl::holds_alternative<mpz_class>(*decoded_step_type),
+    EXPECT_THAT(std::holds_alternative<mpz_class>(*decoded_step_type),
                 IsTrue());
-    const mpz_class step_type_decoded =
-        absl::get<mpz_class>(*decoded_step_type);
+    const mpz_class step_type_decoded = std::get<mpz_class>(*decoded_step_type);
     EXPECT_THAT(cmp(step_type_decoded, i ? 1 : 0), Eq(0));
     // Check reward.
     const envlogger::Data& reward = *timestep_view[1];
@@ -91,8 +92,8 @@ int main(int argc, char** argv) {
         envlogger::Decode(reward.datum());
     EXPECT_THAT(decoded_reward.has_value(), IsTrue())
         << "Failed to decode reward";
-    EXPECT_THAT(absl::holds_alternative<double>(*decoded_reward), IsTrue());
-    const double r = absl::get<double>(*decoded_reward);
+    EXPECT_THAT(std::holds_alternative<double>(*decoded_reward), IsTrue());
+    const double r = std::get<double>(*decoded_reward);
     EXPECT_THAT(r, DoubleEq(i / 100.0));
     // Check discount.
     const envlogger::Data& discount = *timestep_view[2];
@@ -101,8 +102,8 @@ int main(int argc, char** argv) {
         envlogger::Decode(discount.datum());
     EXPECT_THAT(decoded_discount.has_value(), IsTrue())
         << "Failed to decode discount";
-    EXPECT_THAT(absl::holds_alternative<double>(*decoded_discount), IsTrue());
-    const double gamma = absl::get<double>(*decoded_discount);
+    EXPECT_THAT(std::holds_alternative<double>(*decoded_discount), IsTrue());
+    const double gamma = std::get<double>(*decoded_discount);
     EXPECT_THAT(gamma, DoubleEq(0.99));
     // Check observation.
     const envlogger::Data& observation = *timestep_view[3];
@@ -111,9 +112,9 @@ int main(int argc, char** argv) {
         envlogger::Decode(observation.datum());
     EXPECT_THAT(decoded_obs.has_value(), IsTrue())
         << "Failed to decode observation";
-    EXPECT_THAT(absl::holds_alternative<xt::xarray<float>>(*decoded_obs),
+    EXPECT_THAT(std::holds_alternative<xt::xarray<float>>(*decoded_obs),
                 IsTrue());
-    const xt::xarray<float>& obs = absl::get<xt::xarray<float>>(*decoded_obs);
+    const xt::xarray<float>& obs = std::get<xt::xarray<float>>(*decoded_obs);
     EXPECT_THAT(obs, SizeIs(1));
     EXPECT_THAT(obs(0), FloatEq(i));
 
@@ -122,8 +123,8 @@ int main(int argc, char** argv) {
         envlogger::Decode(action.datum());
     EXPECT_THAT(decoded_action.has_value(), IsTrue())
         << "Failed to decode action";
-    EXPECT_THAT(absl::holds_alternative<int>(*decoded_action), IsTrue());
-    const int a = absl::get<int>(*decoded_action);
+    EXPECT_THAT(std::holds_alternative<int>(*decoded_action), IsTrue());
+    const int a = std::get<int>(*decoded_action);
     EXPECT_THAT(a, Eq(100 - i));
 
     // There should be no custom data, but it should still be a valid pointer.

@@ -22,7 +22,6 @@
 #include "google/protobuf/message.h"
 #include "absl/status/status.h"
 #include "absl/strings/string_view.h"
-#include "envlogger/backends/cc/episode_info.h"
 #include "envlogger/platform/riegeli_file_writer.h"
 #include "envlogger/proto/storage.pb.h"
 #include "riegeli/base/object.h"
@@ -112,7 +111,6 @@ class RiegeliShardWriter {
       riegeli::kClosed};
   riegeli::RecordWriter<RiegeliFileWriter> episode_index_writer_{
       riegeli::kClosed};
-
 };
 
 }  // namespace envlogger

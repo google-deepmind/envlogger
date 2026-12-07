@@ -14,14 +14,15 @@
 
 #include "envlogger/backends/cc/riegeli_shard_writer.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
 #include "glog/logging.h"
-#include "google/protobuf/message.h"
 #include "absl/status/status.h"
 #include "absl/strings/string_view.h"
+#include "google/protobuf/message.h"
 #include "envlogger/converters/xtensor_codec.h"
 #include "envlogger/platform/riegeli_file_writer.h"
 #include "envlogger/platform/status_macros.h"
@@ -30,6 +31,8 @@
 #include "riegeli/records/record_position.h"
 #include "riegeli/records/record_writer.h"
 #include "xtensor/containers/xadapt.hpp"
+#include "xtensor/generators/xbuilder.hpp"
+#include "xtensor/views/xslice.hpp"
 #include "xtensor/views/xview.hpp"
 
 namespace envlogger {
@@ -116,43 +119,42 @@ void RiegeliShardWriter::Flush() {
     VLOG(0) << "steps_writer_.status(): " << steps_writer_.status();
   }
 
-    // Write and flush step offsets.
-    if (const Datum step_offsets_datum = Encode(step_offsets);
-        !step_offsets_writer_.WriteRecord(step_offsets_datum) ||
-        !step_offsets_writer_.Flush(riegeli::FlushType::kFromMachine)) {
-      VLOG(0) << "step_offsets_writer_.status(): "
-              << step_offsets_writer_.status();
+  // Write and flush step offsets.
+  if (const Datum step_offsets_datum = Encode(step_offsets);
+      !step_offsets_writer_.WriteRecord(step_offsets_datum) ||
+      !step_offsets_writer_.Flush(riegeli::FlushType::kFromMachine)) {
+    VLOG(0) << "step_offsets_writer_.status(): "
+            << step_offsets_writer_.status();
+  }
+
+  // Episode index.
+  if (num_episodes > 1) {
+    // Flush episodic metadata.
+    if (!episode_metadata_writer_.Flush(riegeli::FlushType::kFromMachine)) {
+      VLOG(0) << "episode_metadata_writer_.status(): "
+              << episode_metadata_writer_.status();
     }
 
-    // Episode index.
-    if (num_episodes > 1) {
-      // Flush episodic metadata.
-      if (!episode_metadata_writer_.Flush(riegeli::FlushType::kFromMachine)) {
-        VLOG(0) << "episode_metadata_writer_.status(): "
-                << episode_metadata_writer_.status();
-      }
-
-      // Create episodic index, then write it and flush it.
-      xt::xarray<int64_t> episode_offsets =
-          xt::adapt(episode_offsets_, {num_episodes - 1});
-      xt::xarray<int64_t> episode_index = xt::stack(
-          xt::xtuple(
-              xt::view(episode_starts, xt::range(xt::placeholders::_, -1)),
-              episode_offsets),
-          1);
-      if (const Datum episode_index_datum = Encode(episode_index);
-          !episode_index_writer_.WriteRecord(episode_index_datum) ||
-          !episode_index_writer_.Flush(riegeli::FlushType::kFromMachine)) {
-        VLOG(0) << "episode_index_writer_.status(): "
-                << episode_index_writer_.status();
-      }
-
-      // Clear N-1 episode starts and all episode offsets.
-      const int64_t latest_episode_start = *episode_starts_.rbegin();
-      episode_starts_.clear();
-      episode_starts_.push_back(latest_episode_start);
-      episode_offsets_.clear();
+    // Create episodic index, then write it and flush it.
+    xt::xarray<int64_t> episode_offsets =
+        xt::adapt(episode_offsets_, {num_episodes - 1});
+    xt::xarray<int64_t> episode_index = xt::stack(
+        xt::xtuple(xt::view(episode_starts, xt::range(xt::placeholders::_, -1)),
+                   episode_offsets),
+        1);
+    if (const Datum episode_index_datum = Encode(episode_index);
+        !episode_index_writer_.WriteRecord(episode_index_datum) ||
+        !episode_index_writer_.Flush(riegeli::FlushType::kFromMachine)) {
+      VLOG(0) << "episode_index_writer_.status(): "
+              << episode_index_writer_.status();
     }
+
+    // Clear N-1 episode starts and all episode offsets.
+    const int64_t latest_episode_start = *episode_starts_.rbegin();
+    episode_starts_.clear();
+    episode_starts_.push_back(latest_episode_start);
+    episode_offsets_.clear();
+  }
   step_offsets_.clear();
 
   VLOG(2) << "~Flush()";
@@ -168,12 +170,12 @@ void RiegeliShardWriter::Close() {
   // Close everything.
   const bool steps_close_status = steps_writer_.Close();
   VLOG(1) << "steps_close_status: " << steps_close_status;
-    const bool step_offsets_close_status = step_offsets_writer_.Close();
-    VLOG(1) << "step_offsets_close_status: " << step_offsets_close_status;
-    const bool episodes_close_status = episode_metadata_writer_.Close();
-    VLOG(1) << "episodes_close_status: " << episodes_close_status;
-    const bool episode_offsets_close_status = episode_index_writer_.Close();
-    VLOG(1) << "episode_offsets_close_status: " << episode_offsets_close_status;
+  const bool step_offsets_close_status = step_offsets_writer_.Close();
+  VLOG(1) << "step_offsets_close_status: " << step_offsets_close_status;
+  const bool episodes_close_status = episode_metadata_writer_.Close();
+  VLOG(1) << "episodes_close_status: " << episodes_close_status;
+  const bool episode_offsets_close_status = episode_index_writer_.Close();
+  VLOG(1) << "episode_offsets_close_status: " << episode_offsets_close_status;
 }
 
 bool RiegeliShardWriter::AddStep(const google::protobuf::Message& data,
