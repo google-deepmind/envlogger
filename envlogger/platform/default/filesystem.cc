@@ -13,7 +13,7 @@
 // limitations under the License.
 
 #include <cstdint>
-#include <filesystem>
+#include <filesystem>  // NOLINT(build/c++17)
 #include <string>
 #include <system_error>  // NOLINT(build/c++11)
 #include <vector>
@@ -40,15 +40,46 @@ absl::Status CreateDir(absl::string_view path) {
 
 absl::StatusOr<std::vector<std::string>> GetSubdirectories(
     absl::string_view path, absl::string_view sentinel) {
+  std::error_code ec;
+  std::filesystem::directory_iterator it(path, ec);
+  if (ec) {
+    if (ec == std::errc::no_such_file_or_directory) {
+      return std::vector<std::string>{};
+    }
+    return absl::InternalError(
+        absl::StrCat("Failed to open directory ", path, ": ", ec.message()));
+  }
   std::vector<std::string> subdirs;
-  for (const auto& entry : std::filesystem::directory_iterator(path)) {
-    if (entry.is_directory()) {
-      if (!sentinel.empty() &&
-          !std::filesystem::exists(entry.path() / sentinel)) {
+  for (const std::filesystem::directory_iterator end; it != end;
+       it.increment(ec)) {
+    std::error_code entry_ec;
+    if (!it->is_directory(entry_ec)) {
+      if (entry_ec && entry_ec != std::errc::no_such_file_or_directory &&
+          entry_ec != std::errc::not_a_directory) {
+        return absl::InternalError(absl::StrCat("Failed to inspect entry ",
+                                                it->path().string(), ": ",
+                                                entry_ec.message()));
+      }
+      continue;
+    }
+    if (!sentinel.empty()) {
+      const auto sentinel_path = it->path() / sentinel;
+      const bool has_sentinel =
+          std::filesystem::exists(sentinel_path, entry_ec);
+      if (entry_ec) {
+        return absl::InternalError(absl::StrCat("Failed to stat path ",
+                                                sentinel_path.string(), ": ",
+                                                entry_ec.message()));
+      }
+      if (!has_sentinel) {
         continue;
       }
-      subdirs.push_back(entry.path());
     }
+    subdirs.push_back(it->path());
+  }
+  if (ec) {
+    return absl::InternalError(
+        absl::StrCat("Failed to iterate directory ", path, ": ", ec.message()));
   }
   return subdirs;
 }

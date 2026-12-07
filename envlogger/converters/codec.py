@@ -466,14 +466,6 @@ def decode(
   if user_data is None:
     return None
 
-  # The type of the wrapped protocol buffer is different and consequently
-  # with the existing versions of the dependencies, accessing the (map)
-  # fields are triggering a check failure.
-  if not isinstance(user_data, storage_pb2.Data):
-    s = user_data.SerializeToString()
-    user_data = storage_pb2.Data()
-    user_data.ParseFromString(s)
-
   if user_data.HasField('datum'):
     return decode_datum(user_data.datum)
   if user_data.HasField('array'):

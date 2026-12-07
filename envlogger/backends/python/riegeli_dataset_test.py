@@ -205,6 +205,32 @@ class RiegeliDatasetTest(absltest.TestCase):
     with self.assertRaises(TypeError):
       pickle.dumps(reader)
 
+  def test_step_with_from_string_owns_buffer(self):
+    """Ensures reader.step(i, parser) passes an owned immutable bytes object."""
+    writer = riegeli_dataset_writer.RiegeliDatasetWriter()
+    writer.init(data_dir=self._directory)
+    expected = codec.encode({'value': 123})
+    writer.add_step(expected, is_new_episode=True)
+    writer.close()
+
+    captured = []
+
+    class CapturingParser:
+
+      def FromString(self, payload):
+        captured.append(payload)
+        raise ValueError('simulated parse failure')
+
+    reader = riegeli_dataset_reader.RiegeliDatasetReader()
+    reader.init(data_dir=self._directory)
+    with self.assertRaisesRegex(ValueError, 'simulated parse failure'):
+      reader.step(0, CapturingParser())
+    reader.close()
+
+    self.assertLen(captured, 1)
+    self.assertIsInstance(captured[0], bytes)
+    self.assertEqual(storage_pb2.Data.FromString(captured[0]), expected)
+
 
 if __name__ == '__main__':
   absltest.main()

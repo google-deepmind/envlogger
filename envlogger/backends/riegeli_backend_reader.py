@@ -98,8 +98,7 @@ class RiegeliBackendReader(backend_reader.BackendReader):
 
   def _get_nth_step(self, i: int) -> step_data.StepData:
     """Returns the timestep given by offset `i` (0-based)."""
-    serialized_data = self._reader.serialized_step(i)
-    data = storage_pb2.Data.FromString(serialized_data)
+    data = self._reader.step(i, storage_pb2.Data)
     decoded_data = codec.decode(data)
     return self._decode_step_data(cast(tuple[Any, Any, Any], decoded_data))
 

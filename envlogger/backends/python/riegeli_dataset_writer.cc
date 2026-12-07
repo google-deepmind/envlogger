@@ -14,61 +14,15 @@
 
 #include "envlogger/backends/cc/riegeli_dataset_writer.h"
 
-#include <memory>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 
+#include "absl/status/status.h"
 #include "envlogger/proto/storage.pb.h"
 #include "pybind11//pybind11.h"
 #include "pybind11//stl.h"
 #include "pybind11_protobuf/native_proto_caster.h"
-#include "riegeli/bytes/string_writer.h"
-#include "riegeli/endian/endian_writing.h"
-
-namespace {
-
-// This traverses the proto to convert repeated 'float_values' into big-endian
-// byte arrays 'float_values_buffer'. In python this allows using
-// np.frombuffer(float_values_buffer) which is overall 2.3x more efficient than
-// building the np array from the repeated field (this includes the cost of
-// doing the conversion in C++).
-// In the future, we could do the same for other data types stored in repeated
-// fields.
-void OptimizeDataProto(envlogger::Data* data) {
-  switch (data->value_case()) {
-    case envlogger::Data::kDatum: {
-      auto* datum = data->mutable_datum();
-      if (!datum->values().float_values().empty()) {
-        riegeli::StringWriter writer(
-            datum->mutable_values()->mutable_float_values_buffer());
-        writer.SetWriteSizeHint(datum->values().float_values_size() *
-                                sizeof(float));
-        riegeli::WriteBigEndians<float>(datum->values().float_values(), writer);
-        writer.Close();
-        datum->mutable_values()->clear_float_values();
-      }
-      break;
-    }
-    case envlogger::Data::kArray:
-      for (auto& value : *data->mutable_array()->mutable_values()) {
-        OptimizeDataProto(&value);
-      }
-      break;
-    case envlogger::Data::kTuple:
-      for (auto& value : *data->mutable_tuple()->mutable_values()) {
-        OptimizeDataProto(&value);
-      }
-      break;
-    case envlogger::Data::kDict:
-      for (auto& value : *data->mutable_dict()->mutable_values()) {
-        OptimizeDataProto(&value.second);
-      }
-      break;
-    case envlogger::Data::VALUE_NOT_SET:
-      break;
-  }
-}
-}  // namespace
 
 PYBIND11_MODULE(riegeli_dataset_writer, m) {
   pybind11_protobuf::ImportNativeProtoCasters();

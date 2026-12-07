@@ -235,6 +235,60 @@ class RiegeliBackendTest(parameterized.TestCase):
     with self.assertRaisesRegex(RuntimeError, r'NOT_FOUND.*metadata\.riegeli'):
       riegeli_backend_writer.RiegeliBackendWriter(data_directory=missing_dir)
 
+  def test_reader_non_existent_data_directory_raises_runtime_error(self):
+    missing_dir = os.path.join(self.create_tempdir().full_path, 'missing')
+    with self.assertRaisesRegex(RuntimeError, r'NOT_FOUND.*metadata\.riegeli'):
+      riegeli_backend_reader.RiegeliBackendReader(data_directory=missing_dir)
+
+  def test_reader_ignores_empty_steps_error(self):
+    data_directory = self.create_tempdir().full_path
+    # Keep writer open without flushing so step_offsets.riegeli stays empty.
+    writer = riegeli_backend_writer.RiegeliBackendWriter(
+        data_directory=data_directory,
+        metadata={'tag': 'empty'},
+        flush_scheduler=lambda _: False,
+    )
+    writer.record_step(
+        step_data.StepData(dm_env.restart(observation=None), action=None),
+        is_new_episode=True,
+    )
+
+    with self.assertLogs(level='ERROR') as log_context:
+      with riegeli_backend_reader.RiegeliBackendReader(
+          data_directory=data_directory
+      ) as data_reader:
+        self.assertEmpty(data_reader.steps)
+        self.assertEqual(data_reader.metadata(), {'tag': 'empty'})
+    self.assertIn(
+        'Ignoring error due to empty step offset file.',
+        '\n'.join(log_context.output),
+    )
+    writer.close()
+
+  def test_reader_float32_step_metadata_and_copy(self):
+    data_directory = self.create_tempdir().full_path
+    writer = riegeli_backend_writer.RiegeliBackendWriter(
+        data_directory=data_directory,
+        metadata={'tag': 'float32'},
+    )
+    obs = np.array([1.5, -2.25], dtype=np.float32)
+    step = step_data.StepData(
+        dm_env.restart(observation=obs),
+        action=np.int32(1),
+        custom_data={'score': np.float32(0.75)},
+    )
+    writer.record_step(step, is_new_episode=True)
+    writer.close()
+
+    with riegeli_backend_reader.RiegeliBackendReader(
+        data_directory=data_directory
+    ) as data_reader:
+      self.assertEqual(data_reader.metadata(), {'tag': 'float32'})
+      np.testing.assert_equal(data_reader.steps[0], step)
+      with data_reader.copy() as cloned_reader:
+        self.assertEqual(cloned_reader.metadata(), {'tag': 'float32'})
+        np.testing.assert_equal(cloned_reader.steps[0], step)
+
 
 if __name__ == '__main__':
   absltest.main()

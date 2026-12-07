@@ -134,9 +134,8 @@ PYBIND11_MODULE(riegeli_dataset_reader, m) {
               return pybind11::none();
             }
 
-            pybind11::memoryview view = pybind11::memoryview::from_memory(
-                record->data(), record->size());
-            return data->attr("FromString")(view);
+            return data->attr("FromString")(
+                pybind11::bytes(record->data(), record->size()));
           },
           pybind11::arg("step_index"), pybind11::arg("data"),
           "Same as step(), but allows passing an object that defines "
