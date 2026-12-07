@@ -400,7 +400,8 @@ class EnvLoggerTest(parameterized.TestCase):
         previous = None
         for record in riegeli_reader.read_messages(storage_pb2.Datum):
           decoded = codec.decode_datum(record)
-          for episode_start, _ in decoded:  # pyrefly: ignore[not-iterable]
+          self.assertIsInstance(decoded, np.ndarray)
+          for episode_start, _ in decoded:
             if previous is None:
               continue
 
@@ -456,12 +457,13 @@ class EnvLoggerTest(parameterized.TestCase):
     def only_first_step(data: step_data.StepData) -> bool:
       return data.timestep.first()
 
-    def my_episode_fn(timestep, unused_action, unused_env):
-      if timestep.last():
-        my_episode_fn.x += 1  # pyrefly: ignore[missing-attribute]
-      return my_episode_fn.x  # pyrefly: ignore[missing-attribute]
+    x = 0
 
-    my_episode_fn.x = 0  # pyrefly: ignore[missing-attribute]
+    def my_episode_fn(timestep, unused_action, unused_env):
+      nonlocal x
+      if timestep.last():
+        x += 1
+      return x
 
     with environment_logger.EnvLogger(
         catch_env.Catch(),

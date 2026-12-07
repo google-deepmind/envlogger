@@ -47,10 +47,12 @@ def encode_environment_specs(
 
 def decode_environment_specs(
     encoded_specs: dict[str, Any],
-) -> dict[str, specs.Array | None]:
+) -> dict[
+    str, specs.Array | list[Any] | tuple[Any, ...] | dict[str, Any] | None
+]:
   """Decodes all the specs of an environment."""
   if encoded_specs:
-    return {  # pyrefly: ignore[bad-return]
+    return {
         spec_name: decode(encoded_specs[spec_name])
         for spec_name in _ENVIRONMENT_SPEC_NAMES
     }

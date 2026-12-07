@@ -16,7 +16,7 @@
 """For reading trajectory data from riegeli files."""
 
 import copy
-from typing import Any, cast
+from typing import Any, Self, cast
 
 from absl import logging
 import dm_env
@@ -70,7 +70,7 @@ class RiegeliBackendReader(backend_reader.BackendReader):
       self._metadata = {}
     super().__init__()
 
-  def _copy(self) -> 'RiegeliBackendReader':
+  def _copy(self) -> Self:
     c = copy.copy(self)
 
     c._metadata = copy.deepcopy(self._metadata)

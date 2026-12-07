@@ -154,7 +154,9 @@ class ArraySpecCodecTest(parameterized.TestCase):
   )
   def test_encode_array(self, input_spec, expected_spec_dict):
     """Checks that we can encode specs.Arrays."""
-    self._compare_spec_dicts(spec_codec.encode(input_spec), expected_spec_dict)  # pyrefly: ignore[bad-argument-type]
+    encoded = spec_codec.encode(input_spec)
+    self.assertIsInstance(encoded, dict)
+    self._compare_spec_dicts(encoded, expected_spec_dict)
 
   # Single specs.BoundedArray.
 
@@ -236,8 +238,9 @@ class ArraySpecCodecTest(parameterized.TestCase):
   )
   def test_encode_bounded_array(self, input_spec, expected_spec_dict):
     """Checks that we can encode specs.BoundedArrays."""
-    self._compare_spec_dicts(
-        spec_codec.encode(input_spec), expected_spec_dict)  # pyrefly: ignore[bad-argument-type]
+    encoded = spec_codec.encode(input_spec)
+    self.assertIsInstance(encoded, dict)
+    self._compare_spec_dicts(encoded, expected_spec_dict)
 
   # Single specs.DiscreteArray.
 
@@ -259,8 +262,9 @@ class ArraySpecCodecTest(parameterized.TestCase):
   )
   def test_encode_discrete_array(self, input_spec, expected_spec_dict):
     """Checks that we can encode specs.DiscreArrays."""
-    self._compare_spec_dicts(
-        spec_codec.encode(input_spec), expected_spec_dict)  # pyrefly: ignore[bad-argument-type]
+    encoded = spec_codec.encode(input_spec)
+    self.assertIsInstance(encoded, dict)
+    self._compare_spec_dicts(encoded, expected_spec_dict)
 
   # Lists of specs.Arrays.
 
@@ -287,9 +291,10 @@ class ArraySpecCodecTest(parameterized.TestCase):
   def test_encode_list_of_specs(self, input_spec, expected_spec_list):
     """Checks that we can encode lists of Array specs."""
     actual_spec_list = spec_codec.encode(input_spec)
+    self.assertIsInstance(actual_spec_list, list)
     self.assertLen(actual_spec_list, len(expected_spec_list))
     for actual, expected in zip(actual_spec_list, expected_spec_list):
-      self._compare_spec_dicts(actual, expected)  # pyrefly: ignore[bad-argument-type]
+      self._compare_spec_dicts(actual, expected)
 
   # Tuples of specs.Arrays.
 
@@ -316,9 +321,10 @@ class ArraySpecCodecTest(parameterized.TestCase):
   def test_encode_tuple_of_specs(self, input_spec, expected_spec_tuple):
     """Checks that we can encode tuples of Array specs."""
     actual_spec_tuple = spec_codec.encode(input_spec)
+    self.assertIsInstance(actual_spec_tuple, tuple)
     self.assertLen(actual_spec_tuple, len(expected_spec_tuple))
     for actual, expected in zip(actual_spec_tuple, expected_spec_tuple):
-      self._compare_spec_dicts(actual, expected)  # pyrefly: ignore[bad-argument-type]
+      self._compare_spec_dicts(actual, expected)
 
   # Dicts of specs.Arrays.
 

@@ -14,7 +14,6 @@
 # limitations under the License.
 
 import operator
-from typing import Optional
 
 from absl import logging
 from absl.testing import absltest
@@ -27,7 +26,7 @@ import numpy as np
 
 
 def _collect_episode_data(
-    num_episodes: int, scheduler: Optional[schedulers.Scheduler] = None
+    num_episodes: int, scheduler: schedulers.Scheduler | None = None
 ) -> tuple[list[step_data.StepData], in_memory_backend.InMemoryBackendWriter]:
 
   logging.info('Creating Catch environment...')

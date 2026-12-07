@@ -266,7 +266,7 @@ def _encode_tuple(data: tuple[Any, ...]) -> storage_pb2.Data:
   return output
 
 
-def _encode_dict(data: dict[str, Any]) -> storage_pb2.Data:
+def _encode_dict(data: dict[Any, Any]) -> storage_pb2.Data:
   """Encodes dict data."""
   output = storage_pb2.Data()
   for k, v in data.items():
@@ -308,7 +308,7 @@ def encode(
         np.ndarray
         | list[Any]
         | tuple[Any, ...]
-        | dict[str, Any]
+        | dict[Any, Any]
         | ScalarNumber
         | bool
         | str
@@ -363,14 +363,14 @@ def encode(
 
 def decode_datum(
     datum: storage_pb2.Datum,
-) -> np.ndarray | ScalarNumber | bool | str | bytes:
+) -> np.ndarray | ScalarNumber | bool | str | bytes | None:
   """Creates a numpy array or scalar from a Datum protobuf.
 
   Args:
     datum: The source data.
 
   Returns:
-    A Python object ready to be consumed.
+    A Python object ready to be consumed, or None if the Datum has no values.
   """
   # Adjust shape.
   shape = [dim.size for dim in datum.shape.dim]
@@ -428,7 +428,7 @@ def decode_datum(
     )
 
   if array is None:
-    return None  # pyrefly: ignore[bad-return]
+    return None
 
   return np.reshape(array, shape)
 

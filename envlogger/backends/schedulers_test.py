@@ -119,16 +119,18 @@ class DefaultSchedulersTest(parameterized.TestCase):
   def test_bernoulli_step_fixed_seed(self):
     """BernoulliStepScheduler should return deterministic outcomes."""
 
-    seed = np.random.default_rng().integers(10000)
+    seed = int(np.random.default_rng().integers(10000))
 
     # Run one trial with `seed`.
     scheduler = schedulers.BernoulliStepScheduler(
-        keep_probability=0.5, seed=seed)  # pyrefly: ignore[bad-argument-type]
+        keep_probability=0.5, seed=seed
+    )
     outcomes = [scheduler(None) for _ in range(100)]
 
     # Repeat the trial with the same `seed`.
     other_scheduler = schedulers.BernoulliStepScheduler(
-        keep_probability=0.5, seed=seed)  # pyrefly: ignore[bad-argument-type]
+        keep_probability=0.5, seed=seed
+    )
     other_outcomes = [other_scheduler(None) for _ in range(100)]
 
     # Assert that the outcomes are exactly the same.
@@ -232,7 +234,7 @@ class DefaultSchedulersTest(parameterized.TestCase):
   def test_bernoulli_episode_fixed_seed(self):
     """BernoulliEpisodeScheduler should return deterministic outcomes."""
 
-    seed = np.random.default_rng().integers(10000)
+    seed = int(np.random.default_rng().integers(10000))
     episodes = [
         _create_episode(num_transitions=np.random.randint(100))
         for _ in range(1000)
@@ -240,7 +242,8 @@ class DefaultSchedulersTest(parameterized.TestCase):
 
     # Run one trial with `seed`.
     scheduler = schedulers.BernoulliEpisodeScheduler(
-        keep_probability=0.5, seed=seed)  # pyrefly: ignore[bad-argument-type]
+        keep_probability=0.5, seed=seed
+    )
     outcomes = []
     for episode in episodes:
       for timestep in episode:
@@ -248,7 +251,8 @@ class DefaultSchedulersTest(parameterized.TestCase):
 
     # Repeat the trial with the same `seed`.
     other_scheduler = schedulers.BernoulliEpisodeScheduler(
-        keep_probability=0.5, seed=seed)  # pyrefly: ignore[bad-argument-type]
+        keep_probability=0.5, seed=seed
+    )
     other_outcomes = []
     for episode in episodes:
       for timestep in episode:

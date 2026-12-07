@@ -21,7 +21,7 @@ in environment_logger_test.
 
 import operator
 import os
-from typing import Any, Optional
+from typing import Any
 from unittest import mock
 
 from absl import logging
@@ -40,10 +40,10 @@ class RiegeliBackendTest(parameterized.TestCase):
 
   def _collect_episode_data(
       self,
-      env: Optional[dm_env.Environment] = None,
+      env: dm_env.Environment | None = None,
       num_episodes: int = 2,
-      metadata: Optional[Any] = None,
-      scheduler: Optional[schedulers.Scheduler] = None,
+      metadata: Any = None,
+      scheduler: schedulers.Scheduler | None = None,
       max_episodes_per_file: int = 1,
       writer_options: str = 'transpose,brotli:6,chunk_size:1M',
   ) -> tuple[list[step_data.StepData], str]:
