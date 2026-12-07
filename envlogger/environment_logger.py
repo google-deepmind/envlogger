@@ -17,7 +17,7 @@
 
 Data can be read back using:
 
-- The python reader API (environment_logger.reader).
+- The python reader API (envlogger.reader).
 
 """
 

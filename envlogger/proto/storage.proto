@@ -127,8 +127,6 @@ message Data {
 
     // A list of key-value pairs.
     // This field is used for arbitrary key types.
-    // NOTE: This is currently only used by the Python codec. C++ support will
-    // be added in a future change and this note will be removed.
     Array kvs = 2;
   }
 

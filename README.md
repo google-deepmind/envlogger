@@ -59,7 +59,7 @@ timestamp of when each step was produced:
 
   ...
 
-  with envlogger.Envlogger(
+  with envlogger.EnvLogger(
     env,
     data_directory='/tmp/experiment_logs',
     step_fn=step_fn) as env:
@@ -80,14 +80,14 @@ episode.
 ```python
 
   def episode_fn(timestep, unused_action, unused_env):
-    if timestemp.first:
+    if timestep.first():
       return {'timestamp': time.time()}
     else:
       return None
 
   ...
 
-  with envlogger.Envlogger(
+  with envlogger.EnvLogger(
     env,
     data_directory=FLAGS.trajectories_dir,
     episode_fn=episode_fn) as env:
@@ -186,7 +186,7 @@ manage Bazel versions, which will automatically use the pinned version in
 `.bazelversion` (currently 7.1.0). Then:
 
 ```
-git clone https://github.com/deepmind/envlogger/
+git clone https://github.com/google-deepmind/envlogger/
 cd envlogger
 bazel test --test_output=errors envlogger/...
 ```
