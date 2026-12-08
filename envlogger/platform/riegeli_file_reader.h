@@ -15,6 +15,6 @@
 #ifndef THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_READER_H_
 #define THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_READER_H_
 
-#include "envlogger/platform/default/riegeli_file_reader.h"
+#include "envlogger/platform/default/riegeli_file_reader.h"  // IWYU pragma: export
 
 #endif  // THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_READER_H_

@@ -15,6 +15,6 @@
 #ifndef THIRD_PARTY_PY_ENVLOGGER_PLATFORM_STATUS_MACROS_H_
 #define THIRD_PARTY_PY_ENVLOGGER_PLATFORM_STATUS_MACROS_H_
 
-#include "envlogger/platform/default/status_macros.h"
+#include "envlogger/platform/default/status_macros.h"  // IWYU pragma: export
 
 #endif  // THIRD_PARTY_PY_ENVLOGGER_PLATFORM_STATUS_MACROS_H_

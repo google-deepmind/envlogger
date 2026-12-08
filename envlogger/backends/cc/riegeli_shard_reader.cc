@@ -15,12 +15,10 @@
 #include "envlogger/backends/cc/riegeli_shard_reader.h"
 
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -30,15 +28,12 @@
 #include "absl/strings/string_view.h"
 #include "absl/time/time.h"
 #include "envlogger/backends/cc/episode_info.h"
-#include "envlogger/converters/make_visitor.h"
-#include "envlogger/converters/xtensor_codec.h"
 #include "envlogger/platform/filesystem.h"
+#include "envlogger/platform/riegeli_file_reader.h"
 #include "envlogger/platform/status_macros.h"
 #include "envlogger/proto/storage.pb.h"
 #include "riegeli/base/maker.h"
 #include "riegeli/records/record_reader.h"
-#include "xtensor/core/xtensor_forward.hpp"
-#include "xtensor/views/xaxis_iterator.hpp"
 
 namespace envlogger {
 namespace {
@@ -70,42 +65,38 @@ absl::Status RiegeliShardReader::Init(
         "Could not find step_offsets_filepath==", step_offsets_filepath));
   }
 
-  std::vector<int64_t>* steps = &shard_->step_offsets;
-  std::vector<int64_t>* episode_starts = &shard_->episode_starts;
-  std::vector<int64_t>* episode_metadata_offsets =
-      &shard_->episode_metadata_offsets;
-  const auto steps_visitor = MakeVisitor(
-      [steps](const xt::xarray<int64_t>& a) {
-        steps->insert(std::end(*steps), std::begin(a), std::end(a));
-      },
-      [](const auto&) { /* catch all overload */ });
-  const auto episode_index_visitor = MakeVisitor(
-      [episode_starts, episode_metadata_offsets](const xt::xarray<int64_t>& a) {
-        for (auto it = xt::axis_begin(a), end = xt::axis_end(a); it != end;
-             ++it) {
-          episode_starts->push_back((*it)(0));
-          episode_metadata_offsets->push_back((*it)(1));
-        }
-      },
-      [](const auto&) { /* catch all overload */ });
-
   Datum value;
 
   // Read step offsets.
   ENVLOGGER_ASSIGN_OR_RETURN(riegeli::RecordReader step_offsets_reader,
                              CreateReader(step_offsets_filepath));
   while (step_offsets_reader.ReadRecord(value)) {
-    const std::optional<BasicType> step_offsets_decoded = Decode(value);
-    if (step_offsets_decoded) std::visit(steps_visitor, *step_offsets_decoded);
+    const auto& int64_values = value.values().int64_values();
+    shard_->step_offsets.insert(shard_->step_offsets.end(),
+                                int64_values.begin(), int64_values.end());
   }
 
   // Read episode index.
   ENVLOGGER_ASSIGN_OR_RETURN(riegeli::RecordReader episode_index_reader,
                              CreateReader(episode_index_filepath));
   while (episode_index_reader.ReadRecord(value)) {
-    const std::optional<BasicType> episode_index_decoded = Decode(value);
-    if (episode_index_decoded)
-      std::visit(episode_index_visitor, *episode_index_decoded);
+    const auto& int64_values = value.values().int64_values();
+    if (int64_values.empty()) continue;
+    const auto& dims = value.shape().dim();
+    if (dims.size() != 2 || dims[0].size() < 0 || dims[1].size() != 2 ||
+        int64_values.size() % 2 != 0 ||
+        int64_values.size() / 2 != dims[0].size()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "Expected 2D [N, 2] int64 Datum in ", episode_index_filepath));
+    }
+    shard_->episode_starts.reserve(shard_->episode_starts.size() +
+                                   int64_values.size() / 2);
+    shard_->episode_metadata_offsets.reserve(
+        shard_->episode_metadata_offsets.size() + int64_values.size() / 2);
+    for (int i = 0; i < int64_values.size(); i += 2) {
+      shard_->episode_starts.push_back(int64_values[i]);
+      shard_->episode_metadata_offsets.push_back(int64_values[i + 1]);
+    }
   }
 
   if (shard_->step_offsets.empty()) {

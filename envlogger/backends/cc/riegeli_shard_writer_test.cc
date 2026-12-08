@@ -14,29 +14,30 @@
 
 #include "envlogger/backends/cc/riegeli_shard_writer.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "absl/flags/flag.h"
-#include "envlogger/backends/cc/episode_info.h"
 #include "envlogger/converters/xtensor_codec.h"
 #include "envlogger/platform/filesystem.h"
 #include "envlogger/platform/parse_text_proto.h"
-#include "envlogger/platform/proto_testutil.h"
 #include "envlogger/platform/riegeli_file_reader.h"
 #include "envlogger/platform/test_macros.h"
 #include "envlogger/proto/storage.pb.h"
 #include "riegeli/records/record_reader.h"
-#include "xtensor/containers/xarray.hpp"
+#include "xtensor/core/xtensor_forward.hpp"
 #include "xtensor/views/xaxis_iterator.hpp"
 
 namespace envlogger {
 namespace {
 
 using ::testing::ElementsAre;
+using ::testing::Eq;
 using ::testing::FloatEq;
 using ::testing::IsTrue;
 using ::testing::SizeIs;
@@ -106,6 +107,8 @@ TEST(RiegeliShardWriterTest, KStepsIndex) {
       RiegeliFileReader(step_offsets_filename)};
   Datum step_offsets_datum;
   EXPECT_THAT(step_offsets_reader.ReadRecord(step_offsets_datum), IsTrue);
+  ASSERT_THAT(step_offsets_datum.shape().dim(), SizeIs(1));
+  EXPECT_THAT(step_offsets_datum.shape().dim(0).size(), Eq(5));
   const auto step_offsets_decoded = Decode(step_offsets_datum);
   EXPECT_THAT(step_offsets_decoded.has_value(), IsTrue());
   EXPECT_THAT(
@@ -152,6 +155,8 @@ TEST(RiegeliShardWriterTest, KStepsIndex) {
       RiegeliFileReader(episode_index_filename)};
   Datum episode_index_datum;
   while (episode_index_reader.ReadRecord(episode_index_datum)) {
+    ASSERT_THAT(episode_index_datum.shape().dim(), SizeIs(2));
+    EXPECT_THAT(episode_index_datum.shape().dim(1).size(), Eq(2));
     const auto episode_index_decoded = Decode(episode_index_datum);
     EXPECT_THAT(episode_index_decoded.has_value(), IsTrue());
     EXPECT_THAT(
