@@ -15,6 +15,6 @@
 #ifndef THIRD_PARTY_PY_ENVLOGGER_PLATFORM_PROTO_TESTUTIL_H_
 #define THIRD_PARTY_PY_ENVLOGGER_PLATFORM_PROTO_TESTUTIL_H_
 
-#include "envlogger/platform/default/proto_testutil.h"
+#include "envlogger/platform/default/proto_testutil.h"  // IWYU pragma: export
 
 #endif  // THIRD_PARTY_PY_ENVLOGGER_PLATFORM_PROTO_TESTUTIL_H_

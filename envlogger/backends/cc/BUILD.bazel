@@ -51,18 +51,16 @@ cc_library(
     hdrs = ["riegeli_shard_reader.h"],
     deps = [
         ":episode_info",
-        "//envlogger/converters:make_visitor",
-        "//envlogger/converters:xtensor_codec",
         "//envlogger/platform:filesystem",
         "//envlogger/platform:riegeli_file_reader",
         "//envlogger/proto:storage_cc_proto",
+        "@com_github_google_glog//:glog",
+        "@com_google_absl//absl/log",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/time",
-        "@com_google_absl//absl/types:variant",
         "@com_google_riegeli//riegeli/records:record_reader",
-        "@xtensor",
     ],
 )
 
@@ -94,14 +92,15 @@ cc_library(
     srcs = ["riegeli_shard_writer.cc"],
     hdrs = ["riegeli_shard_writer.h"],
     deps = [
-        "//envlogger/converters:xtensor_codec",
         "//envlogger/platform:riegeli_file_writer",
         "//envlogger/proto:storage_cc_proto",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/types:span",
         "@com_google_riegeli//riegeli/records:record_position",
         "@com_google_riegeli//riegeli/records:record_writer",
-        "@xtensor",
     ],
 )
 
@@ -109,12 +108,10 @@ cc_test(
     name = "riegeli_shard_writer_test",
     srcs = ["riegeli_shard_writer_test.cc"],
     deps = [
-        ":episode_info",
         ":riegeli_shard_writer",
         "//envlogger/converters:xtensor_codec",
         "//envlogger/platform:filesystem",
         "//envlogger/platform:parse_text_proto",
-        "//envlogger/platform:proto_testutil",
         "//envlogger/platform:riegeli_file_reader",
         "//envlogger/platform:test_macros",
         "//envlogger/proto:storage_cc_proto",

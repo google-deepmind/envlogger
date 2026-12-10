@@ -15,6 +15,7 @@
 #include "envlogger/backends/cc/riegeli_shard_reader.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,7 @@
 #include "riegeli/records/record_position.h"
 #include "riegeli/records/record_writer.h"
 #include "xtensor/containers/xadapt.hpp"
+#include "xtensor/core/xtensor_forward.hpp"
 
 namespace envlogger {
 namespace {
@@ -50,9 +52,11 @@ MATCHER_P2(EqualsEpisode, start_index, num_steps, "") {
 
 TEST(RiegeliShardReaderTest, EmptyIndexFilename) {
   RiegeliShardReader reader;
-  EXPECT_TRUE(absl::IsNotFound(reader.Init(
-      /*steps_filepath=*/"", /*step_offsets_filepath=*/"",
-      /*episode_metadata_filepath=*/"", /*episode_index_filepath=*/"")));
+  EXPECT_THAT(
+      absl::IsNotFound(reader.Init(
+          /*steps_filepath=*/"", /*step_offsets_filepath=*/"",
+          /*episode_metadata_filepath=*/"", /*episode_index_filepath=*/"")),
+      IsTrue());
   EXPECT_THAT(reader.NumSteps(), Eq(0));
   EXPECT_THAT(reader.NumEpisodes(), Eq(0));
   EXPECT_THAT(reader.Step(0), Eq(std::nullopt));
@@ -147,7 +151,7 @@ TEST(RiegeliShardReaderTest, NonEmptySingleEpisode) {
     EXPECT_THAT(step, Not(Eq(std::nullopt)));
     EXPECT_THAT(*step, EqualsProto(expected_steps[i]));
   }
-  EXPECT_EQ(reader.NumSteps(), expected_steps.size());
+  EXPECT_THAT(reader.NumSteps(), Eq(expected_steps.size()));
 
   // Check episodes.
 
@@ -165,6 +169,53 @@ TEST(RiegeliShardReaderTest, NonEmptySingleEpisode) {
   EXPECT_THAT(*episode0_opt, EqualsEpisode(0, 7));
   EXPECT_THAT(episode0_opt->metadata, Not(Eq(std::nullopt)));
   EXPECT_THAT(*episode0_opt->metadata, EqualsProto(expected_episode_metadata));
+}
+
+TEST(RiegeliShardReaderTest, InvalidEpisodeIndexShapeReturnsInvalidArgument) {
+  const std::string steps_filename =
+      file::JoinPath(getenv("TEST_TMPDIR"), "bad_steps.riegeli");
+  const std::string step_offsets_filename = file::JoinPath(
+      getenv("TEST_TMPDIR"), "bad_step_offsets.riegeli");
+  const std::string episode_metadata_filename = file::JoinPath(
+      getenv("TEST_TMPDIR"), "bad_episode_metadata.riegeli");
+  const std::string episode_index_filename = file::JoinPath(
+      getenv("TEST_TMPDIR"), "bad_episode_index.riegeli");
+
+  {
+    riegeli::RecordWriter steps_writer{RiegeliFileWriter(steps_filename)};
+    ENVLOGGER_EXPECT_OK(steps_writer.status());
+    EXPECT_THAT(steps_writer.Close(), IsTrue());
+
+    riegeli::RecordWriter step_offsets_writer{
+        RiegeliFileWriter(step_offsets_filename)};
+    ENVLOGGER_EXPECT_OK(step_offsets_writer.status());
+    const Datum step_offsets_datum = ParseTextProtoOrDie(
+        R"pb(shape: { dim: { size: 1 } }
+             values: { int64_values: 0 })pb");
+    EXPECT_THAT(step_offsets_writer.WriteRecord(step_offsets_datum), IsTrue());
+    EXPECT_THAT(step_offsets_writer.Close(), IsTrue());
+
+    riegeli::RecordWriter episode_metadata_writer{
+        RiegeliFileWriter(episode_metadata_filename)};
+    ENVLOGGER_EXPECT_OK(episode_metadata_writer.status());
+    EXPECT_THAT(episode_metadata_writer.Close(), IsTrue());
+
+    riegeli::RecordWriter episode_index_writer{
+        RiegeliFileWriter(episode_index_filename)};
+    ENVLOGGER_EXPECT_OK(episode_index_writer.status());
+    const Datum bad_episode_index_datum = ParseTextProtoOrDie(
+        R"pb(shape: { dim: { size: 3 } }
+             values: { int64_values: [ 0, -1, 1 ] })pb");
+    EXPECT_THAT(episode_index_writer.WriteRecord(bad_episode_index_datum),
+                IsTrue());
+    EXPECT_THAT(episode_index_writer.Close(), IsTrue());
+  }
+
+  RiegeliShardReader reader;
+  EXPECT_THAT(absl::IsInvalidArgument(reader.Init(
+                  steps_filename, step_offsets_filename,
+                  episode_metadata_filename, episode_index_filename)),
+              IsTrue());
 }
 
 }  // namespace

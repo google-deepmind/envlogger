@@ -15,6 +15,6 @@
 #ifndef THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_WRITER_H_
 #define THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_WRITER_H_
 
-#include "envlogger/platform/default/riegeli_file_writer.h"
+#include "envlogger/platform/default/riegeli_file_writer.h"  // IWYU pragma: export
 
 #endif  // THIRD_PARTY_PY_ENVLOGGER_PLATFORM_RIEGELI_FILE_WRITER_H_

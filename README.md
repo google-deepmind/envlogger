@@ -171,16 +171,13 @@ pip install envlogger
 > `dm_env`, `numpy`, `protobuf`) — it does **not** include `tensorflow`,
 > `tensorflow_datasets`, or `tools/convert_tfds_to_riegeli`.
 
-> **Note**: `envlogger` requires the GNU Multiple Precision (GMP) library at
-> runtime. On Debian-based systems (like Ubuntu), you must install
-> `libgmpxx4ldbl` before importing `envlogger`:
-> ```bash
-> sudo apt-get install libgmpxx4ldbl
-> ```
-
 ##### Compiling from source
 
-For this option you will need to [install Bazel](https://docs.bazel.build/versions/main/install.html) and [GMP](https://gmplib.org/) (`libgmp-dev` on Debian-based systems).
+For this option you will need to
+[install Bazel](https://docs.bazel.build/versions/main/install.html), and
+[GMP](https://gmplib.org/) (`libgmp-dev` on Debian-based systems) if running
+the C++ codec tests (`bazel test envlogger/...`; building the Python wheel
+`envlogger:envlogger_wheel` does not require GMP).
 We recommend using [bazelisk](https://github.com/bazelbuild/bazelisk) to
 manage Bazel versions, which will automatically use the pinned version in
 `.bazelversion` (currently 7.1.0). Then:

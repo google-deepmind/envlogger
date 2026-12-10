@@ -19,24 +19,49 @@
 #include <optional>
 #include <vector>
 
-#include "glog/logging.h"
+#include "absl/log/check.h"
+#include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/strings/string_view.h"
+#include "absl/types/span.h"
 #include "google/protobuf/message.h"
-#include "envlogger/converters/xtensor_codec.h"
 #include "envlogger/platform/riegeli_file_writer.h"
 #include "envlogger/platform/status_macros.h"
 #include "envlogger/proto/storage.pb.h"
 #include "riegeli/base/types.h"
 #include "riegeli/records/record_position.h"
 #include "riegeli/records/record_writer.h"
-#include "xtensor/containers/xadapt.hpp"
-#include "xtensor/generators/xbuilder.hpp"
-#include "xtensor/views/xslice.hpp"
-#include "xtensor/views/xview.hpp"
 
 namespace envlogger {
 namespace {
+
+Datum EncodeStepOffsetsDatum(absl::Span<const int64_t> step_offsets) {
+  Datum datum;
+  datum.mutable_shape()->add_dim()->set_size(
+      static_cast<int64_t>(step_offsets.size()));
+  auto* values = datum.mutable_values()->mutable_int64_values();
+  values->Reserve(static_cast<int>(step_offsets.size()));
+  for (const int64_t offset : step_offsets) {
+    values->Add(offset);
+  }
+  return datum;
+}
+
+Datum EncodeEpisodeIndexDatum(absl::Span<const int64_t> episode_starts,
+                              absl::Span<const int64_t> episode_offsets) {
+  CHECK_EQ(episode_starts.size(), episode_offsets.size());
+  Datum datum;
+  auto* shape = datum.mutable_shape();
+  shape->add_dim()->set_size(static_cast<int64_t>(episode_starts.size()));
+  shape->add_dim()->set_size(2);
+  auto* values = datum.mutable_values()->mutable_int64_values();
+  values->Reserve(static_cast<int>(episode_starts.size() * 2));
+  for (size_t i = 0; i < episode_starts.size(); ++i) {
+    values->Add(episode_starts[i]);
+    values->Add(episode_offsets[i]);
+  }
+  return datum;
+}
 
 // Writes any remaining episodic information which can only be written once an
 // episode is finalized.
@@ -60,8 +85,9 @@ void WriteLastEpisodeIndex(std::vector<int64_t>* episode_starts,
     episode_metadata->reset();
   }
 
-  xt::xarray<int64_t> episode_index = {{(*episode_starts)[0], episode_offset}};
-  if (const Datum episode_index_datum = Encode(episode_index);
+  const int64_t episode_start = (*episode_starts)[0];
+  if (const Datum episode_index_datum =
+          EncodeEpisodeIndexDatum({episode_start}, {episode_offset});
       !episode_index_writer->WriteRecord(episode_index_datum) ||
       !episode_index_writer->Flush(riegeli::FlushType::kFromMachine)) {
     VLOG(0) << "episode_index_writer->status(): "
@@ -110,17 +136,13 @@ void RiegeliShardWriter::Flush() {
   const size_t num_episodes = episode_starts_.size();
   num_steps_at_flush_ += num_steps;
 
-  xt::xarray<int64_t> step_offsets = xt::adapt(step_offsets_, {num_steps});
-  xt::xarray<int64_t> episode_starts =
-      xt::adapt(episode_starts_, {num_episodes});
-
   // Flush steps.
   if (!steps_writer_.Flush(riegeli::FlushType::kFromMachine)) {
     VLOG(0) << "steps_writer_.status(): " << steps_writer_.status();
   }
 
   // Write and flush step offsets.
-  if (const Datum step_offsets_datum = Encode(step_offsets);
+  if (const Datum step_offsets_datum = EncodeStepOffsetsDatum(step_offsets_);
       !step_offsets_writer_.WriteRecord(step_offsets_datum) ||
       !step_offsets_writer_.Flush(riegeli::FlushType::kFromMachine)) {
     VLOG(0) << "step_offsets_writer_.status(): "
@@ -136,14 +158,10 @@ void RiegeliShardWriter::Flush() {
     }
 
     // Create episodic index, then write it and flush it.
-    xt::xarray<int64_t> episode_offsets =
-        xt::adapt(episode_offsets_, {num_episodes - 1});
-    xt::xarray<int64_t> episode_index = xt::stack(
-        xt::xtuple(xt::view(episode_starts, xt::range(xt::placeholders::_, -1)),
-                   episode_offsets),
-        1);
-    if (const Datum episode_index_datum = Encode(episode_index);
-        !episode_index_writer_.WriteRecord(episode_index_datum) ||
+    const Datum episode_index_datum = EncodeEpisodeIndexDatum(
+        absl::MakeConstSpan(episode_starts_).first(num_episodes - 1),
+        episode_offsets_);
+    if (!episode_index_writer_.WriteRecord(episode_index_datum) ||
         !episode_index_writer_.Flush(riegeli::FlushType::kFromMachine)) {
       VLOG(0) << "episode_index_writer_.status(): "
               << episode_index_writer_.status();
