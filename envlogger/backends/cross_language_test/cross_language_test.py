@@ -24,14 +24,14 @@ from absl import logging
 from absl.testing import absltest
 from absl.testing import parameterized
 
-from rules_python.python.runfiles import runfiles
+from python.runfiles import runfiles
 
 
 def _execute_binary(rel_path: str, args: Sequence[str]) -> bytes:
   r = runfiles.Create()
-  path = r.Rlocation(os.path.join('__main__', 'envlogger', rel_path))
-  cmd = [path] + args
-  return subprocess.check_output(cmd, env=r.EnvVars())
+  path = r.Rlocation(os.path.join('_main', 'envlogger', rel_path))
+  cmd = [path] + list(args)
+  return subprocess.check_output(cmd, env=os.environ | r.EnvVars())
 
 
 class CrossLanguageTest(parameterized.TestCase):

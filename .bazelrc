@@ -12,8 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-build --noenable_bzlmod
-build --enable_workspace
+common --noenable_workspace
+build --incompatible_default_to_explicit_init_py
 
 # Bazel repository and disk cache directories for CI and local builds.
 build --repository_cache=~/.cache/bazel-repo

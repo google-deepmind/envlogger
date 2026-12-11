@@ -46,7 +46,7 @@ jobs:
           path: |
             ~/.cache/bazel-repo
             ~/.cache/bazel-disk
-          key: bazel-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('**/BUILD*', '**/WORKSPACE*', '**/requirements*.txt') }}
+          key: bazel-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('**/BUILD*', '**/MODULE.bazel*', '**/requirements*.txt') }}
           restore-keys: |
             bazel-${{ runner.os }}-${{ matrix.python-version }}-
             bazel-${{ runner.os }}-
@@ -74,6 +74,9 @@ jobs:
         run: |
           cd /tmp
           python -c "import envlogger, importlib.util; assert importlib.util.find_spec('tensorflow') is None; assert importlib.util.find_spec('envlogger.tools') is None"
+          # Uninstall the wheel so site-packages/envlogger/__init__.py does not
+          # shadow Bazel's PEP 420 namespace runfiles during `bazel test`.
+          pip uninstall -y envlogger
 
       - name: Install C++ test dependencies
         run: |
@@ -99,7 +102,7 @@ jobs:
           path: |
             ~/.cache/bazel-repo
             ~/.cache/bazel-disk
-          key: bazel-${{ runner.os }}-3.12-${{ hashFiles('**/BUILD*', '**/WORKSPACE*', '**/requirements*.txt') }}
+          key: bazel-${{ runner.os }}-3.12-${{ hashFiles('**/BUILD*', '**/MODULE.bazel*', '**/requirements*.txt') }}
           restore-keys: |
             bazel-${{ runner.os }}-3.12-
             bazel-${{ runner.os }}-

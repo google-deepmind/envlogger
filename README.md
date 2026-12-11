@@ -180,7 +180,7 @@ the C++ codec tests (`bazel test envlogger/...`; building the Python wheel
 `envlogger:envlogger_wheel` does not require GMP).
 We recommend using [bazelisk](https://github.com/bazelbuild/bazelisk) to
 manage Bazel versions, which will automatically use the pinned version in
-`.bazelversion` (currently 7.1.0). Then:
+`.bazelversion` (currently 8.2.1). Then:
 
 ```
 git clone https://github.com/google-deepmind/envlogger/
