@@ -26,8 +26,8 @@ RUN if [ "$PY3_VERSION" = "11" ]; then apt install -y python3.11-distutils; fi
 RUN curl -sS https://bootstrap.pypa.io/get-pip.py | python3.$PY3_VERSION
 
 # Download bazel.
-RUN wget -O /tmp/bazel https://github.com/bazelbuild/bazel/releases/download/8.2.1/bazel-8.2.1-linux-x86_64 \
-    && echo "7ff2b6a675b59a791d007c526977d5262ade8fa52efc8e0d1ff9e18859909fc0  /tmp/bazel" | sha256sum -c - \
+RUN wget -O /tmp/bazel https://github.com/bazelbuild/bazel/releases/download/8.9.0/bazel-8.9.0-linux-x86_64 \
+    && echo "bc4b5efbaf8b1d85913fb0e6873e40e4d9b33244d30cbbbbcd1b7835d940f8fa  /tmp/bazel" | sha256sum -c - \
     && chmod +x /tmp/bazel \
     && mv /tmp/bazel /usr/bin/bazel
 

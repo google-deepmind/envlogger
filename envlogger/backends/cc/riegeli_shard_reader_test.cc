@@ -31,7 +31,7 @@
 #include "envlogger/platform/riegeli_file_writer.h"
 #include "envlogger/platform/test_macros.h"
 #include "envlogger/proto/storage.pb.h"
-#include "riegeli/base/types.h"
+#include "riegeli/bytes/types.h"
 #include "riegeli/records/record_position.h"
 #include "riegeli/records/record_writer.h"
 #include "xtensor/containers/xadapt.hpp"
