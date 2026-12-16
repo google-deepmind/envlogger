@@ -69,7 +69,7 @@ absl::StatusOr<RiegeliDatasetReader> RiegeliDatasetReader::Clone() {
   cloned.total_num_episodes_ = total_num_episodes_;
   cloned.metadata_ = metadata_;
   cloned.shards_.resize(shards_.size());
-  for (int i = 0; i < shards_.size(); ++i) {
+  for (size_t i = 0; i < shards_.size(); ++i) {
     auto& shard = shards_[i];
     auto& cloned_shard = cloned.shards_[i];
 
