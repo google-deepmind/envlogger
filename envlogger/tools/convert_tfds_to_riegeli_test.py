@@ -53,7 +53,7 @@ def _create_dummy_rlds_dataset(
         'is_terminal': np.array([False, is_terminal]),
     }
     if include_custom_data:
-      steps_dict['custom_feature'] = np.array([10, 20], dtype=np.int32)
+      steps_dict['custom_feature'] = np.array([10, 20], dtype=np.int32)  # pyrefly: ignore[bad-assignment]
 
     steps_ds = tf.data.Dataset.from_tensor_slices(steps_dict)
     yield {'steps': steps_ds, 'episode_id': np.int64(42)}
